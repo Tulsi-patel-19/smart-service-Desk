@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="ssd-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4f46e5" />
+      <stop offset="1" stop-color="#3730a3" />
+    </linearGradient>
+  </defs>
+  <rect width="36" height="36" rx="10" fill="url(#ssd-grad)" />
+  <path
+    d="M11 13.5C11 12.1193 12.1193 11 13.5 11H22.5C23.8807 11 25 12.1193 25 13.5V19.5C25 20.8807 23.8807 22 22.5 22H16.5L12.5 25V22H13.5C12.1193 22 11 20.8807 11 19.5V13.5Z"
+    stroke="white"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path d="M15 16.5H21M15 19H18.5" stroke="white" stroke-width="2" stroke-linecap="round" />
+</svg>
