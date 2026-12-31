@@ -7,13 +7,16 @@ import { TicketTable } from '../components/TicketTable';
 import { TicketDetailModal } from '../components/TicketDetailModal';
 import { Icon } from '../components/Icons';
 import { useTickets } from '../hooks/useTickets';
+import { useAuth } from '../context/AuthContext';
 import { CURRENT_USER } from '../data/mockData';
 import { TICKET_PRIORITIES } from '../utils/constants';
 
 export function DashboardPage() {
+  const { currentUser } = useAuth();
   const { tickets, loading, stats, updateTicketStatus, addComment, refreshTickets } =
     useTickets();
   const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const firstName = currentUser?.name?.trim().split(/\s+/)[0] || 'there';
 
   const selectedTicket = useMemo(
     () => tickets.find((t) => t.id === selectedTicketId) || null,
@@ -45,7 +48,7 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title={`Good day, ${CURRENT_USER.name.split(' ')[0]}`}
+        title={`Good day, ${firstName}`}
         description="Here is the latest snapshot of incoming requests, SLA status, and active tickets."
         actions={
           <>

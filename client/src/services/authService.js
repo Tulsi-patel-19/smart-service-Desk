@@ -1,18 +1,21 @@
 import api from './api';
 
 /**
- * Authentication API service (prepared for future backend integration).
- * Endpoints are NOT called by the UI yet; LoginPage currently uses mock navigation.
+ * Authentication API service.
  *
- * Planned Express endpoints (confirm final contract with backend team):
- * - POST /auth/login
+ * Agreed backend response envelope:
+ *   { success, message, data: { token, user } }
+ *
+ * Endpoints:
  * - POST /auth/register
+ * - POST /auth/login
+ * - GET  /auth/me
  */
 
 /**
  * Sign in an existing user.
  * @param {{ email: string, password: string }} credentials
- * @returns {Promise<object>} Server response payload
+ * @returns {Promise<{ success: boolean, message: string, data: { token: string, user: object } }>}
  */
 export async function login(credentials) {
   const { data } = await api.post('/auth/login', credentials);
@@ -20,11 +23,21 @@ export async function login(credentials) {
 }
 
 /**
- * Register a new service desk account.
- * @param {{ name: string, email: string, password: string, department?: string }} payload
- * @returns {Promise<object>} Server response payload
+ * Register a new employee account (no public role field is ever sent).
+ * @param {{ name: string, email: string, password: string }} payload
+ * @returns {Promise<{ success: boolean, message: string, data: { token?: string, user: object } }>}
  */
 export async function register(payload) {
-  const { data } = await api.post('/auth/register', payload);
+  const { name, email, password } = payload;
+  const { data } = await api.post('/auth/register', { name, email, password });
+  return data;
+}
+
+/**
+ * Fetch the currently authenticated user for the stored Bearer token.
+ * @returns {Promise<{ success: boolean, message: string, data: { user: object } }>}
+ */
+export async function getCurrentUser() {
+  const { data } = await api.get('/auth/me');
   return data;
 }

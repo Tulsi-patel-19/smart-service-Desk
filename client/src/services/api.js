@@ -1,8 +1,19 @@
 import axios from 'axios';
+import { getStoredToken } from '../utils/authStorage';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 export const isApiConfigured = Boolean(API_BASE_URL);
+
+let unauthorizedHandler = null;
+
+/**
+ * Allows AuthContext to react to 401 responses on protected endpoints
+ * (e.g., clear expired/invalid tokens and redirect to /login).
+ */
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null;
+}
 
 /**
  * Normalized API error returned by all failed Axios requests.
@@ -92,9 +103,17 @@ export function normalizeApiError(error) {
   });
 }
 
+function isAuthCredentialEndpoint(url = '') {
+  return url.includes('/auth/login') || url.includes('/auth/register');
+}
+
 /**
  * Shared Axios instance configured from VITE_API_URL.
- * Authentication token handling is intentionally deferred until backend auth is ready.
+ *
+ * Bearer token storage trade-off (hackathon MVP):
+ * Tokens are persisted in localStorage via utils/authStorage.js and sent in
+ * the Authorization header. For production deployments, HttpOnly Secure
+ * cookies are preferable to reduce XSS token-theft exposure.
  */
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -105,9 +124,34 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use(
+  (config) => {
+    const token = getStoredToken();
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(normalizeApiError(error))
+);
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(normalizeApiError(error))
+  (error) => {
+    const normalized = normalizeApiError(error);
+    const requestUrl = error?.config?.url || '';
+
+    if (
+      normalized.status === 401 &&
+      !isAuthCredentialEndpoint(requestUrl) &&
+      unauthorizedHandler
+    ) {
+      unauthorizedHandler(normalized);
+    }
+
+    return Promise.reject(normalized);
+  }
 );
 
 export default api;

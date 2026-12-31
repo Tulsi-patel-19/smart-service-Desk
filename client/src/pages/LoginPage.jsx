@@ -1,23 +1,61 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.svg';
 import { Icon } from '../components/Icons';
+import { useAuth } from '../context/AuthContext';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('aarav.mehta@smartdesk.io');
-  const [password, setPassword] = useState('••••••••••••');
-  const [remember, setRemember] = useState(true);
+  const location = useLocation();
+  const { login, authNotice, clearAuthNotice } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    // Mock login transition only — no real authentication or API call.
-    setTimeout(() => {
-      navigate('/dashboard');
-    }, 300);
+  const validate = () => {
+    const errors = {};
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      errors.email = 'Email address is required.';
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+
+    if (!password) {
+      errors.password = 'Password is required.';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setApiError('');
+    clearAuthNotice();
+
+    if (!validate()) return;
+
+    setSubmitting(true);
+    try {
+      await login({ email: email.trim(), password });
+      const redirectTo = location.state?.from?.pathname || '/dashboard';
+      navigate(redirectTo, { replace: true });
+    } catch (error) {
+      setApiError(error?.message || 'Unable to sign in. Please check your credentials.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const noticeToDisplay = apiError || authNotice;
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
@@ -62,7 +100,7 @@ export function LoginPage() {
         </div>
 
         <p className="relative text-xs text-slate-400">
-          Frontend prototype — authentication will be integrated with the backend service.
+          Smart Service Desk · Role-based workspace for admins, staff, and employees.
         </p>
       </div>
 
@@ -80,13 +118,23 @@ export function LoginPage() {
             Sign in to your workspace
           </h2>
           <p className="mt-1.5 text-sm text-slate-500">
-            Enter any credentials to preview the service desk dashboard.
+            Enter your work email and password to continue.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+          {noticeToDisplay ? (
+            <div
+              role="alert"
+              className="mt-6 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-700"
+            >
+              <Icon name="alertCircle" className="mt-0.5 h-4 w-4 shrink-0" />
+              <p className="leading-relaxed">{noticeToDisplay}</p>
+            </div>
+          ) : null}
+
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
             <div>
               <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
-                Work email
+                Email address
               </label>
               <div className="relative mt-1.5">
                 <Icon
@@ -95,26 +143,41 @@ export function LoginPage() {
                 />
                 <input
                   id="login-email"
+                  name="email"
                   type="email"
-                  required
+                  autoComplete="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) {
+                      setFieldErrors((prev) => ({ ...prev, email: '' }));
+                    }
+                    if (apiError) setApiError('');
+                  }}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
                   placeholder="you@company.com"
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className={`w-full rounded-lg border bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                    fieldErrors.email
+                      ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/20'
+                      : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20'
+                  }`}
                 />
               </div>
+              {fieldErrors.email ? (
+                <p id="login-email-error" className="mt-1.5 text-xs font-medium text-rose-600">
+                  {fieldErrors.email}
+                </p>
+              ) : null}
             </div>
 
             <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="login-password"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Password
-                </label>
-                <span className="text-xs font-medium text-indigo-600">Demo mode</span>
-              </div>
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Password
+              </label>
               <div className="relative mt-1.5">
                 <Icon
                   name="lock"
@@ -122,46 +185,65 @@ export function LoginPage() {
                 />
                 <input
                   id="login-password"
-                  type="password"
-                  required
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: '' }));
+                    }
+                    if (apiError) setApiError('');
+                  }}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+                  placeholder="Enter your password"
+                  className={`w-full rounded-lg border bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                    fieldErrors.password
+                      ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/20'
+                      : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20'
+                  }`}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 transition-colors hover:text-slate-600"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  <Icon name={showPassword ? 'eyeOff' : 'eye'} className="h-4 w-4" />
+                </button>
               </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                />
-                Remember this device
-              </label>
+              {fieldErrors.password ? (
+                <p id="login-password-error" className="mt-1.5 text-xs font-medium text-rose-600">
+                  {fieldErrors.password}
+                </p>
+              ) : null}
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:opacity-70"
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {submitting ? 'Entering workspace...' : 'Sign In'}
-              {!submitting ? <Icon name="arrowRight" className="h-4 w-4" /> : null}
+              {submitting ? (
+                <>
+                  <Icon name="spinner" className="h-4 w-4" strokeWidth={2} />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Sign In
+                  <Icon name="arrowRight" className="h-4 w-4" />
+                </>
+              )}
             </button>
           </form>
 
-          <div className="mt-6 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs text-amber-800">
-            <strong className="font-semibold">UI Preview:</strong> No real authentication is connected yet. Submitting takes you directly to the mock dashboard.
-          </div>
-
-          <p className="mt-6 text-center text-xs text-slate-500">
-            Want to jump straight in?{' '}
-            <Link to="/dashboard" className="font-semibold text-indigo-600 hover:text-indigo-700">
-              Open Dashboard
+          <p className="mt-6 text-center text-sm text-slate-500">
+            Don&apos;t have an account?{' '}
+            <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
+              Create an account
             </Link>
           </p>
         </div>

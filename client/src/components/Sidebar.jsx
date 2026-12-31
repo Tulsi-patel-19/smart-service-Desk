@@ -1,12 +1,33 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.svg';
 import { Icon } from './Icons';
-import { NAV_ITEMS } from '../utils/constants';
-import { CURRENT_USER } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
+import {
+  getRoleMeta,
+  hasRoleAccess,
+  NAV_ITEMS,
+  normalizeRole,
+} from '../utils/constants';
 import { classNames, getInitials } from '../utils/formatters';
 
 export function Sidebar({ open, onClose, openCount }) {
   const navigate = useNavigate();
+  const { currentUser, logout } = useAuth();
+
+  const userRole = normalizeRole(currentUser?.role);
+  const roleMeta = getRoleMeta(userRole);
+  const displayName = currentUser?.name || 'User';
+
+  // Role-aware navigation is UX only; the backend enforces all authorization.
+  const visibleNavItems = NAV_ITEMS.filter((item) =>
+    hasRoleAccess(userRole, item.allowedRoles)
+  );
+
+  const handleLogout = () => {
+    logout();
+    onClose?.();
+    navigate('/login', { replace: true });
+  };
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white">
@@ -22,7 +43,9 @@ export function Sidebar({ open, onClose, openCount }) {
             <p className="text-sm font-semibold tracking-tight text-slate-900">
               Smart Service Desk
             </p>
-            <p className="text-[11px] font-medium text-slate-400">Support Workspace</p>
+            <p className="text-[11px] font-medium text-slate-400">
+              {roleMeta.workspaceLabel}
+            </p>
           </div>
         </Link>
         <button
@@ -41,90 +64,105 @@ export function Sidebar({ open, onClose, openCount }) {
           Workspace
         </p>
         <nav className="mt-2 space-y-1" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/tickets'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                classNames(
-                  'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span className="flex items-center gap-3">
-                    <Icon
-                      name={item.icon}
-                      className={classNames(
-                        'h-4.5 w-4.5 transition-colors',
-                        isActive
-                          ? 'text-indigo-600'
-                          : 'text-slate-400 group-hover:text-slate-600'
-                      )}
-                    />
-                    {item.label}
-                  </span>
-                  {item.to === '/tickets' && openCount > 0 ? (
-                    <span
-                      className={classNames(
-                        'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
-                        isActive
-                          ? 'bg-indigo-100 text-indigo-700'
-                          : 'bg-slate-100 text-slate-600'
-                      )}
-                    >
-                      {openCount}
+          {visibleNavItems.map((item) => {
+            const label = item.roleLabels?.[userRole] || item.label;
+            const showCount =
+              openCount > 0 &&
+              Array.isArray(item.showCountForRoles) &&
+              item.showCountForRoles.includes(userRole);
+
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/tickets'}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  classNames(
+                    'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-indigo-50 text-indigo-700'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className="flex items-center gap-3">
+                      <Icon
+                        name={item.icon}
+                        className={classNames(
+                          'h-4.5 w-4.5 transition-colors',
+                          isActive
+                            ? 'text-indigo-600'
+                            : 'text-slate-400 group-hover:text-slate-600'
+                        )}
+                      />
+                      {label}
                     </span>
-                  ) : null}
-                </>
-              )}
-            </NavLink>
-          ))}
+                    {showCount ? (
+                      <span
+                        className={classNames(
+                          'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                          isActive
+                            ? 'bg-indigo-100 text-indigo-700'
+                            : 'bg-slate-100 text-slate-600'
+                        )}
+                      >
+                        {openCount}
+                      </span>
+                    ) : null}
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
         </nav>
 
-        {/* Future API status card */}
+        {/* Integration status card */}
         <div className="mt-8 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
-            <p className="text-xs font-semibold text-slate-700">Mock Data Mode</p>
+            <p className="text-xs font-semibold text-slate-700">Tickets: Mock Mode</p>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-            Frontend preview using local sample tickets. Ready for Axios API integration.
+            Authentication and profile use live APIs; ticket and dashboard views still use local mock data.
           </p>
         </div>
       </div>
 
       {/* User profile section */}
       <div className="border-t border-slate-200/80 p-3">
-        <div className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-slate-50">
+        <div className="flex items-center gap-2 rounded-lg p-2 transition-colors hover:bg-slate-50">
           <Link to="/profile" onClick={onClose} className="flex min-w-0 flex-1 items-center gap-3">
             <span
               className={classNames(
                 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white',
-                CURRENT_USER.avatarColor
+                roleMeta.avatarBg
               )}
             >
-              {getInitials(CURRENT_USER.name)}
+              {getInitials(displayName) || 'U'}
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-900">
-                {CURRENT_USER.name}
+                {displayName}
               </p>
-              <p className="truncate text-xs text-slate-500">{CURRENT_USER.role}</p>
+              <span
+                className={classNames(
+                  'mt-0.5 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset',
+                  roleMeta.badge
+                )}
+              >
+                {roleMeta.label}
+              </span>
             </div>
           </Link>
           <button
             type="button"
-            onClick={() => navigate('/login')}
-            title="View Login Page"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700"
-            aria-label="Sign out to login page"
+            onClick={handleLogout}
+            title="Sign out"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+            aria-label="Sign out"
           >
             <Icon name="logout" className="h-4.5 w-4.5" />
           </button>
