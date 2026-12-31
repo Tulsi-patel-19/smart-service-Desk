@@ -1,3 +1,5 @@
+const userModel = require('../models/userModel');
+
 function getProfile(req, res) {
   return res.status(200).json({
     success: true,
@@ -13,6 +15,19 @@ function getProfile(req, res) {
   });
 }
 
+async function getStaffList(req, res, next) {
+  try {
+    const staff = await userModel.findAllStaff();
+    return res.status(200).json({
+      success: true,
+      data: { staff },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getProfile,
+  getStaffList,
 };

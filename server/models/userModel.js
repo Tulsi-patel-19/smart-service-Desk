@@ -30,8 +30,16 @@ async function createUser({ name, email, passwordHash, role = 'employee' }) {
   };
 }
 
+async function findAllStaff() {
+  const [rows] = await pool.query(
+    "SELECT id, name, email, role, created_at FROM users WHERE role = 'staff' ORDER BY name ASC, id ASC"
+  );
+  return rows;
+}
+
 module.exports = {
   findByEmail,
   findById,
   createUser,
+  findAllStaff,
 };
