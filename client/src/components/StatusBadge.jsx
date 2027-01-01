@@ -1,8 +1,14 @@
-import { PRIORITY_STYLES, STATUS_STYLES } from '../utils/constants';
+import {
+  getPriorityLabel,
+  getStatusLabel,
+  PRIORITY_STYLES,
+  STATUS_STYLES,
+} from '../utils/constants';
 import { classNames } from '../utils/formatters';
 
 export function StatusBadge({ status, size = 'sm' }) {
-  const style = STATUS_STYLES[status] || STATUS_STYLES.Open;
+  const key = String(status || '').toLowerCase();
+  const style = STATUS_STYLES[key] || STATUS_STYLES.open;
 
   return (
     <span
@@ -13,13 +19,14 @@ export function StatusBadge({ status, size = 'sm' }) {
       )}
     >
       <span className={classNames('h-1.5 w-1.5 rounded-full', style.dot)} aria-hidden="true" />
-      {status}
+      {getStatusLabel(status)}
     </span>
   );
 }
 
 export function PriorityBadge({ priority }) {
-  const style = PRIORITY_STYLES[priority] || PRIORITY_STYLES.Medium;
+  const key = String(priority || '').toLowerCase();
+  const style = PRIORITY_STYLES[key] || PRIORITY_STYLES.medium;
 
   return (
     <span
@@ -29,7 +36,7 @@ export function PriorityBadge({ priority }) {
       )}
     >
       <span className="inline-flex items-end gap-0.5" aria-hidden="true">
-        {[1, 2, 3, 4].map((level) => (
+        {[1, 2, 3].map((level) => (
           <span
             key={level}
             className={classNames(
@@ -37,13 +44,12 @@ export function PriorityBadge({ priority }) {
               level === 1 && 'h-1.5',
               level === 2 && 'h-2',
               level === 3 && 'h-2.5',
-              level === 4 && 'h-3',
               level <= style.bars ? style.barColor : 'bg-current opacity-20'
             )}
           />
         ))}
       </span>
-      {priority}
+      {getPriorityLabel(priority)}
     </span>
   );
 }

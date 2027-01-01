@@ -48,6 +48,15 @@ async function authenticate(req, res, next) {
       });
     }
 
+    // Require fresh login/refresh if the user's role changed after token issuance.
+    if (decoded.role !== user.role) {
+      return res.status(401).json({
+        success: false,
+        code: 'ROLE_CHANGED',
+        message: 'Your account role has changed. Please sign in again.',
+      });
+    }
+
     req.user = user;
     return next();
   } catch (err) {

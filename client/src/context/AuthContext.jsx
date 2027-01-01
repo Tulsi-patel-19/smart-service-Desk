@@ -179,6 +179,20 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    const response = await authService.refreshAuthToken();
+    const token = response?.data?.token;
+    const user = extractUser(response);
+    if (response?.success && token && user) {
+      completeSession(token, user);
+      return { token, user };
+    }
+    throw new ApiError({
+      message: 'Unable to refresh session.',
+      code: 'INVALID_REFRESH_RESPONSE',
+    });
+  }, [completeSession]);
+
   const clearAuthNotice = useCallback(() => {
     setAuthNotice(null);
   }, []);
@@ -195,6 +209,7 @@ export function AuthProvider({ children }) {
       logout,
       completeSession,
       refreshCurrentUser,
+      refreshSession,
     }),
     [
       currentUser,
@@ -206,6 +221,7 @@ export function AuthProvider({ children }) {
       logout,
       completeSession,
       refreshCurrentUser,
+      refreshSession,
     ]
   );
 

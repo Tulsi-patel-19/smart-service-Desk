@@ -1,10 +1,9 @@
 import api from './api';
 
 /**
- * Categories API service (prepared for future backend integration).
- * Endpoints are NOT called by the UI yet; forms currently use TICKET_CATEGORIES from utils/constants.js.
+ * Categories API service.
  *
- * Planned Express endpoints (confirm final contract with backend team):
+ * Express endpoint:
  * - GET /categories
  */
 

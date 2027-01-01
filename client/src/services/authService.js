@@ -5,39 +5,54 @@ import api from './api';
  *
  * Agreed backend response envelope:
  *   { success, message, data: { token, user } }
- *
- * Endpoints:
- * - POST /auth/register
- * - POST /auth/login
- * - GET  /auth/me
  */
 
-/**
- * Sign in an existing user.
- * @param {{ email: string, password: string }} credentials
- * @returns {Promise<{ success: boolean, message: string, data: { token: string, user: object } }>}
- */
 export async function login(credentials) {
   const { data } = await api.post('/auth/login', credentials);
   return data;
 }
 
-/**
- * Register a new employee account (no public role field is ever sent).
- * @param {{ name: string, email: string, password: string }} payload
- * @returns {Promise<{ success: boolean, message: string, data: { token?: string, user: object } }>}
- */
 export async function register(payload) {
   const { name, email, password } = payload;
   const { data } = await api.post('/auth/register', { name, email, password });
   return data;
 }
 
-/**
- * Fetch the currently authenticated user for the stored Bearer token.
- * @returns {Promise<{ success: boolean, message: string, data: { user: object } }>}
- */
+export async function verifyStaffInvite(token) {
+  const { data } = await api.get('/auth/staff-invite/verify', {
+    params: { token },
+  });
+  return data;
+}
+
+export async function registerStaff({ token, name, email, password }) {
+  const { data } = await api.post('/auth/register/staff', {
+    token,
+    name,
+    email,
+    password,
+  });
+  return data;
+}
+
+export async function getSetupStatus() {
+  const { data } = await api.get('/auth/setup-status');
+  return data;
+}
+
+export async function setupInitialAdmin({ name, email, password, setup_key }) {
+  const payload = { name, email, password };
+  if (setup_key) payload.setup_key = setup_key;
+  const { data } = await api.post('/auth/setup-admin', payload);
+  return data;
+}
+
 export async function getCurrentUser() {
   const { data } = await api.get('/auth/me');
+  return data;
+}
+
+export async function refreshAuthToken() {
+  const { data } = await api.post('/auth/refresh');
   return data;
 }

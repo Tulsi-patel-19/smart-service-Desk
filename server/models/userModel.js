@@ -37,9 +37,32 @@ async function findAllStaff() {
   return rows;
 }
 
+async function findAllUsers() {
+  const [rows] = await pool.query(
+    'SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC, id DESC'
+  );
+  return rows;
+}
+
+async function countByRole(role, connection = pool) {
+  const [rows] = await connection.query(
+    'SELECT COUNT(*) AS cnt FROM users WHERE role = ?',
+    [role]
+  );
+  return Number(rows[0].cnt) || 0;
+}
+
+async function updateUserRole(id, role) {
+  await pool.query('UPDATE users SET role = ? WHERE id = ?', [role, id]);
+  return findById(id);
+}
+
 module.exports = {
   findByEmail,
   findById,
   createUser,
   findAllStaff,
+  findAllUsers,
+  countByRole,
+  updateUserRole,
 };

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from './Icons';
 import { useAuth } from '../context/AuthContext';
-import { NOTIFICATIONS } from '../data/mockData';
 import { getRoleMeta } from '../utils/constants';
 import { classNames, getInitials } from '../utils/formatters';
 
@@ -14,7 +13,7 @@ export function Topbar({ onOpenMenu, searchValue, onSearchChange }) {
   const notifRef = useRef(null);
   const profileRef = useRef(null);
 
-  const unreadCount = NOTIFICATIONS.filter((n) => n.unread).length;
+  const unreadCount = 0;
   const displayName = currentUser?.name || 'User';
   const displayEmail = currentUser?.email || '';
   const roleMeta = getRoleMeta(currentUser?.role);
@@ -109,22 +108,8 @@ export function Topbar({ onOpenMenu, searchValue, onSearchChange }) {
                   {unreadCount} new
                 </span>
               </div>
-              <div className="divide-y divide-slate-100">
-                {NOTIFICATIONS.map((item) => (
-                  <div
-                    key={item.id}
-                    className={classNames(
-                      'px-4 py-3 transition-colors hover:bg-slate-50',
-                      item.unread && 'bg-indigo-50/30'
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-semibold text-slate-900">{item.title}</p>
-                      <span className="shrink-0 text-[11px] text-slate-400">{item.time}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">{item.description}</p>
-                  </div>
-                ))}
+              <div className="px-4 py-6 text-center">
+                <p className="text-xs text-slate-500">No new notifications.</p>
               </div>
             </div>
           ) : null}

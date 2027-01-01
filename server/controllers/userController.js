@@ -27,7 +27,20 @@ async function getStaffList(req, res, next) {
   }
 }
 
+async function getUsersList(req, res, next) {
+  try {
+    const users = await userModel.findAllUsers();
+    return res.status(200).json({
+      success: true,
+      data: { users },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   getProfile,
   getStaffList,
+  getUsersList,
 };

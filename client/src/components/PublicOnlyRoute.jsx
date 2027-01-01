@@ -1,22 +1,21 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getDashboardPath } from '../utils/constants';
 import { AuthLoadingScreen } from './ProtectedRoute';
 
 /**
- * Wraps public auth routes (/login, /register) so already signed-in users
- * are redirected straight to the workspace rather than back to login.
+ * Wraps public auth routes (/login, /register, /register/staff, /setup-admin)
+ * so signed-in users are redirected straight to their role-specific dashboard.
  */
 export function PublicOnlyRoute() {
-  const { isAuthenticated, loading } = useAuth();
-  const location = useLocation();
+  const { isAuthenticated, currentUser, loading } = useAuth();
 
   if (loading) {
     return <AuthLoadingScreen />;
   }
 
   if (isAuthenticated) {
-    const destination = location.state?.from?.pathname || '/dashboard';
-    return <Navigate to={destination} replace />;
+    return <Navigate to={getDashboardPath(currentUser?.role)} replace />;
   }
 
   return <Outlet />;

@@ -54,60 +54,69 @@ export function TicketTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 bg-white">
-          {tickets.map((ticket) => (
-            <tr
-              key={ticket.id}
-              onClick={() => onSelectTicket?.(ticket)}
-              className="group cursor-pointer transition-colors hover:bg-indigo-50/40"
-            >
-              <td className="max-w-md py-3.5 pl-5 pr-3">
-                <div className="flex items-start gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-indigo-600 tabular-nums">
-                        {ticket.id}
-                      </span>
-                      <span className="hidden text-slate-300 sm:inline">•</span>
-                      <span className="hidden truncate text-xs text-slate-500 sm:inline">
-                        {ticket.requester.name}
-                      </span>
+          {tickets.map((ticket) => {
+            const creatorName = ticket.creator?.name || 'Unknown';
+            const categoryName = ticket.category?.name || '—';
+            const assigneeName = ticket.assigned_staff?.name || 'Unassigned';
+            const updatedAt = ticket.updated_at || ticket.created_at;
+
+            return (
+              <tr
+                key={ticket.id}
+                onClick={() => onSelectTicket?.(ticket)}
+                className="group cursor-pointer transition-colors hover:bg-indigo-50/40"
+              >
+                <td className="max-w-md py-3.5 pl-5 pr-3">
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-indigo-600 tabular-nums">
+                          #{ticket.id}
+                        </span>
+                        <span className="hidden text-slate-300 sm:inline">•</span>
+                        <span className="hidden truncate text-xs text-slate-500 sm:inline">
+                          {creatorName}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-sm font-medium text-slate-900 group-hover:text-indigo-700">
+                        {ticket.title}
+                      </p>
                     </div>
-                    <p className="mt-0.5 truncate text-sm font-medium text-slate-900 group-hover:text-indigo-700">
-                      {ticket.title}
-                    </p>
                   </div>
-                </div>
-              </td>
-              <td className="px-3 py-3.5 align-middle">
-                <StatusBadge status={ticket.status} />
-              </td>
-              <td className="px-3 py-3.5 align-middle">
-                <PriorityBadge priority={ticket.priority} />
-              </td>
-              {!compact ? (
-                <td className="hidden px-3 py-3.5 align-middle text-xs font-medium text-slate-600 lg:table-cell">
-                  {ticket.category}
                 </td>
-              ) : null}
-              <td className="hidden px-3 py-3.5 align-middle md:table-cell">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white ${
-                      ticket.assignee === 'Unassigned' ? 'bg-slate-300 text-slate-600' : 'bg-slate-700'
-                    }`}
-                  >
-                    {ticket.assignee === 'Unassigned' ? '?' : getInitials(ticket.assignee)}
-                  </span>
-                  <span className="truncate text-xs font-medium text-slate-700">
-                    {ticket.assignee}
-                  </span>
-                </div>
-              </td>
-              <td className="py-3.5 pl-3 pr-5 text-right align-middle text-xs text-slate-500 whitespace-nowrap tabular-nums">
-                {formatRelativeTime(ticket.updatedAt)}
-              </td>
-            </tr>
-          ))}
+                <td className="px-3 py-3.5 align-middle">
+                  <StatusBadge status={ticket.status} />
+                </td>
+                <td className="px-3 py-3.5 align-middle">
+                  <PriorityBadge priority={ticket.priority} />
+                </td>
+                {!compact ? (
+                  <td className="hidden px-3 py-3.5 align-middle text-xs font-medium text-slate-600 lg:table-cell">
+                    {categoryName}
+                  </td>
+                ) : null}
+                <td className="hidden px-3 py-3.5 align-middle md:table-cell">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                        assigneeName === 'Unassigned'
+                          ? 'bg-slate-200 text-slate-600'
+                          : 'bg-slate-700 text-white'
+                      }`}
+                    >
+                      {assigneeName === 'Unassigned' ? '?' : getInitials(assigneeName)}
+                    </span>
+                    <span className="truncate text-xs font-medium text-slate-700">
+                      {assigneeName}
+                    </span>
+                  </div>
+                </td>
+                <td className="py-3.5 pl-3 pr-5 text-right align-middle text-xs text-slate-500 whitespace-nowrap tabular-nums">
+                  {formatRelativeTime(updatedAt)}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

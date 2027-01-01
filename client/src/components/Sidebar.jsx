@@ -122,11 +122,11 @@ export function Sidebar({ open, onClose, openCount }) {
         {/* Integration status card */}
         <div className="mt-8 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
-            <p className="text-xs font-semibold text-slate-700">Tickets: Mock Mode</p>
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            <p className="text-xs font-semibold text-slate-700">Live API Connected</p>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-            Authentication and profile use live APIs; ticket and dashboard views still use local mock data.
+            Authentication, tickets, comments, categories, and profiles are synced with MySQL.
           </p>
         </div>
       </div>

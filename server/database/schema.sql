@@ -81,6 +81,31 @@ CREATE TABLE IF NOT EXISTS comments (
     ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 5. Staff Invitations (stores only SHA-256 hash of single-use invitation token)
+CREATE TABLE IF NOT EXISTS staff_invitations (
+  id INT NOT NULL AUTO_INCREMENT,
+  email VARCHAR(150) NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  created_by INT NOT NULL,
+  used_by INT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  revoked_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_staff_invitations_token_hash (token_hash),
+  KEY idx_staff_invitations_email (email),
+  KEY idx_staff_invitations_created_by (created_by),
+  CONSTRAINT fk_staff_invitations_created_by
+    FOREIGN KEY (created_by) REFERENCES users(id)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_staff_invitations_used_by
+    FOREIGN KEY (used_by) REFERENCES users(id)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Optional initial category seed data (safe to re-run; ignores duplicates)
 INSERT IGNORE INTO categories (name, description) VALUES
   ('Technical Support', 'General technical troubleshooting and support requests'),
